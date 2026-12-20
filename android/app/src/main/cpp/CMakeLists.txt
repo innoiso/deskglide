@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.22)
+project(Glide LANGUAGES C)
+set(FLOW "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../Sources/GlideFlow")
+add_library(glide SHARED bridge.c "${FLOW}/GlideFlow.c" "${FLOW}/GlideTouch.c")
+target_include_directories(glide PRIVATE "${FLOW}/include")
+target_compile_options(glide PRIVATE -O3 -Wall -Wextra -Werror)
+target_link_options(glide PRIVATE "-Wl,-z,max-page-size=16384")
+target_link_libraries(glide m)

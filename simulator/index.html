@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DeskGlide · Pointer simulator</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="topbar">
+        <div>
+          <p class="eyebrow">DeskGlide</p>
+          <h1>Pointer simulator</h1>
+        </div>
+        <div class="session-strip" aria-live="polite">
+          <span id="sessionStatus" class="status-dot">Disconnected</span>
+          <span id="sampleCount">0 samples</span>
+          <button id="connectButton" type="button">Connect simulator</button>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <aside class="panel controls-panel">
+          <div class="panel-header">
+            <h2>Sensor Simulator</h2>
+            <button id="calibrateButton" type="button">Calibrate</button>
+          </div>
+
+          <div class="preset-grid" id="presetGrid"></div>
+
+          <div class="control-group">
+            <label for="cameraFlowX">Camera flow X</label>
+            <input id="cameraFlowX" type="range" min="-1" max="1" step="0.01" value="0.16" />
+            <output id="cameraFlowXValue">0.16</output>
+          </div>
+          <div class="control-group">
+            <label for="cameraFlowY">Camera flow Y</label>
+            <input id="cameraFlowY" type="range" min="-1" max="1" step="0.01" value="-0.08" />
+            <output id="cameraFlowYValue">-0.08</output>
+          </div>
+          <div class="control-group">
+            <label for="gyroYaw">Gyro yaw</label>
+            <input id="gyroYaw" type="range" min="-1" max="1" step="0.01" value="0.06" />
+            <output id="gyroYawValue">0.06</output>
+          </div>
+          <div class="control-group">
+            <label for="gyroPitch">Gyro pitch</label>
+            <input id="gyroPitch" type="range" min="-1" max="1" step="0.01" value="-0.02" />
+            <output id="gyroPitchValue">-0.02</output>
+          </div>
+          <div class="control-group">
+            <label for="tapStrength">Tap strength</label>
+            <input id="tapStrength" type="range" min="0" max="1" step="0.01" value="0" />
+            <output id="tapStrengthValue">0.00</output>
+          </div>
+          <div class="control-group">
+            <label for="pinch">Pinch grip</label>
+            <input id="pinch" type="range" min="0" max="1" step="0.01" value="0" />
+            <output id="pinchValue">0.00</output>
+          </div>
+
+          <div class="segmented">
+            <input id="oneFinger" type="radio" name="fingers" value="1" checked />
+            <label for="oneFinger">1 finger</label>
+            <input id="twoFingers" type="radio" name="fingers" value="2" />
+            <label for="twoFingers">2 fingers</label>
+          </div>
+        </aside>
+
+        <section class="preview-column">
+          <div class="panel preview-panel">
+            <div class="panel-header">
+              <h2>Live Cursor Preview</h2>
+              <div class="inline-actions">
+                <button id="stepButton" type="button">Step sample</button>
+                <button id="runButton" type="button">Run</button>
+              </div>
+            </div>
+            <div id="trackpad" class="trackpad" aria-label="Pointer preview">
+              <div class="calibration-cross"></div>
+              <div id="cursor" class="cursor" style="left: 50%; top: 50%"></div>
+              <div id="dragBadge" class="drag-badge">Dragging</div>
+            </div>
+            <div class="metrics-grid">
+              <div><span>Pointer</span><strong id="pointerMetric">480, 270</strong></div>
+              <div><span>Velocity</span><strong id="velocityMetric">0, 0</strong></div>
+              <div><span>Raw vector</span><strong id="rawMetric">0, 0</strong></div>
+              <div><span>Last event</span><strong id="eventMetric">Idle</strong></div>
+            </div>
+          </div>
+
+          <div class="panel log-panel">
+            <div class="panel-header">
+              <h2>Gesture Log</h2>
+              <button id="clearLogButton" type="button">Clear</button>
+            </div>
+            <ol id="eventLog" class="event-log"></ol>
+          </div>
+        </section>
+
+        <aside class="panel profile-panel">
+          <div class="panel-header">
+            <h2>Mapping Profile</h2>
+            <button id="exportButton" type="button">Export JSON</button>
+          </div>
+
+          <div class="control-group">
+            <label for="sensitivity">Sensitivity</label>
+            <input id="sensitivity" type="range" min="4" max="32" step="1" value="14" />
+            <output id="sensitivityValue">14</output>
+          </div>
+          <div class="control-group">
+            <label for="smoothing">Smoothing</label>
+            <input id="smoothing" type="range" min="0" max="0.85" step="0.01" value="0.32" />
+            <output id="smoothingValue">0.32</output>
+          </div>
+          <div class="control-group">
+            <label for="deadZone">Dead zone</label>
+            <input id="deadZone" type="range" min="0" max="0.25" step="0.01" value="0.04" />
+            <output id="deadZoneValue">0.04</output>
+          </div>
+          <div class="split-controls">
+            <label><input id="invertX" type="checkbox" /> Invert X</label>
+            <label><input id="invertY" type="checkbox" /> Invert Y</label>
+          </div>
+
+          <dl class="profile-readout">
+            <div><dt>Baseline camera</dt><dd id="cameraBaseline">0.00, 0.00</dd></div>
+            <div><dt>Baseline gyro</dt><dd id="gyroBaseline">0.00, 0.00</dd></div>
+            <div><dt>Session id</dt><dd id="sessionId">sim</dd></div>
+          </dl>
+
+          <textarea id="exportOutput" readonly spellcheck="false" aria-label="Exported profile JSON"></textarea>
+        </aside>
+      </section>
+    </main>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

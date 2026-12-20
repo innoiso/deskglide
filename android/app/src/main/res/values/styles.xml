@@ -1,0 +1,32 @@
+<resources>
+    <style name="GlideTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">#0B1016</item>
+        <item name="android:colorAccent">#BEF777</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:alertDialogTheme">@style/GlideDialog</item>
+    </style>
+    <style name="GlideDialog" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_surface</item>
+        <item name="android:colorBackground">#121D27</item>
+        <item name="android:colorAccent">#BEF777</item>
+        <item name="android:textColorPrimary">#F1F5FB</item>
+        <item name="android:textColorSecondary">#B5C4D6</item>
+        <item name="android:backgroundDimAmount">0.68</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/GlideAction</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/GlideAction.Secondary</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/GlideAction.Secondary</item>
+    </style>
+    <style name="GlideAction" parent="android:style/Widget.Material.Button.Borderless.Colored">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+    <style name="GlideAction.Secondary">
+        <item name="android:textColor">#9CB8FF</item>
+    </style>
+</resources>

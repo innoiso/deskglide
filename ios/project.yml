@@ -1,0 +1,66 @@
+name: DeskGlide
+options:
+  bundleIdPrefix: com.innoiso
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  DeskGlideKit:
+    path: ..
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: 1
+    CODE_SIGN_STYLE: Automatic
+    CURRENT_PROJECT_VERSION: 6
+    MARKETING_VERSION: "1.4"
+targets:
+  # Keep the UI test host distinct from the SwiftPM executable named DeskGlide.
+  DeskGlidePhone:
+    type: application
+    productName: DeskGlide
+    platform: iOS
+    sources:
+      - App
+      - path: ../art/LiftGuide
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: DeskGlide
+        PRODUCT_BUNDLE_IDENTIFIER: com.innoiso.deskglide.phone
+        INFOPLIST_FILE: App/Info.plist
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - package: DeskGlideKit
+        product: GlideKit
+  DeskGlideTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: DeskGlidePhone
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.innoiso.deskglide.phone.tests
+  DeskGlideUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: DeskGlidePhone
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.innoiso.deskglide.phone.uitests
+        TEST_TARGET_NAME: DeskGlidePhone
+schemes:
+  DeskGlide:
+    build:
+      targets:
+        DeskGlidePhone: all
+        DeskGlideTests: [test]
+        DeskGlideUITests: [test]
+    test:
+      targets: [DeskGlideTests, DeskGlideUITests]
