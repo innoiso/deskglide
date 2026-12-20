@@ -2,9 +2,20 @@
 
 [Back to the project](../README.md) · [Build instructions](Development.md) · [Test guide](Testing.md)
 
+## Install the public preview
+
+Download both apps from [DeskGlide 1.4 on GitHub](https://github.com/innoiso/deskglide/releases/tag/v1.4.0-beta.1). The ZIP and APK in the release assets are ready to use. The separate source archives are for developers. No USB cable, developer mode or account is needed for regular use.
+
+- **Mac** · Open `DeskGlide-1.4-macOS-universal.zip`, drag **DeskGlide** to **Applications** and launch it from there. It supports Apple silicon and Intel Macs running macOS 14 or later. The developer is **Innoiso LLC**. Allow local networking if prompted. Preview works without Accessibility permission.
+- **Android** · Open `DeskGlide-1.4-Android.apk` in Downloads on a 64-bit phone running Android 12 or later. If Android prompts you, allow installs from the app opening the file, install DeskGlide, then turn that permission back off under **Settings → Apps → Special app access → Install unknown apps**. Names vary by device. Keep Play Protect on. If a security or device policy blocks installation, respect the block.
+- **Earlier Android pilots** · Private test builds used a different signing key. If Android reports a conflicting package, export anything you want to keep through **Saved tests → Export tests** before uninstalling that old build. Uninstalling removes local settings and saved tests. Future public builds using the same release key can update in place.
+- **iPhone** · The iPhone app currently requires an [Xcode build](Development.md#iphone).
+
+See [how to verify the downloads](../SECURITY.md#verify-a-download). For updates, check [GitHub Releases](https://github.com/innoiso/deskglide/releases). Exit DeskGlide on the Mac before replacing it. Reopen it from Applications and pair again. The preview has no automatic updater.
+
 ## First connection
 
-1. [Build and install](Development.md) the Mac receiver and one of the phone apps. Pairing works over Wi-Fi without an account or USB cable.
+1. Open DeskGlide on the Mac and the phone.
 2. Join the same private Wi-Fi on both devices. Click **Pair phone** in DeskGlide on the Mac.
 3. On the phone, choose **Pair with Mac** to use the camera mouse. For finger control, choose **Trackpad → Pair with Mac**. Scan the Mac code inside DeskGlide. Allow Camera and Local Network access if asked.
 4. Try it in the **Mac preview**. The system cursor stays under your control until you choose **Enable Mac control** on the Mac.

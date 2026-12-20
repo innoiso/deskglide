@@ -1,9 +1,21 @@
 plugins { id 'com.android.application' }
 
+// Keep redistribution notices inside the APK, even when downloaded on its own.
+def releaseNoticeDir = layout.buildDirectory.dir('generated/deskglideNotices')
+def releaseNotices = tasks.register('syncReleaseNotices', Sync) {
+    into releaseNoticeDir
+    into('licenses') {
+        from '../../LICENSE', '../../THIRD_PARTY_NOTICES.md', '../../docs/licenses'
+    }
+}
+
 android {
     namespace 'com.innoiso.deskglide'
     compileSdk 36
-    sourceSets { main { assets.srcDir '../../art/LiftGuide' } }
+    sourceSets {
+        main { assets.srcDir '../../art/LiftGuide' }
+        release { assets.srcDir releaseNoticeDir }
+    }
     ndkVersion '27.1.12297006'
     defaultConfig {
         applicationId 'com.innoiso.deskglide'
@@ -37,6 +49,10 @@ android {
     externalNativeBuild {
         cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.22.1' }
     }
+}
+
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+    dependsOn releaseNotices
 }
 
 dependencies {

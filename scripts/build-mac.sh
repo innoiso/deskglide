@@ -7,12 +7,42 @@ case "$target" in
   LiveCameraCheck) name="DeskGlide Camera Check"; id=com.innoiso.deskglide.check; privacy='<key>NSCameraUsageDescription</key><string>Run a ten-second local test on the built-in camera. No images are saved or sent.</string>' ;;
   *) echo "Unknown product" >&2; exit 2 ;;
 esac
-swift build -c release -j 4 --product "$target"
-out="$PWD/build/$name.app"
+identity="${GLIDE_SIGN_IDENTITY:-}"
+distribution="${GLIDE_DISTRIBUTION:-0}"
+if [[ "$distribution" == 1 ]]; then
+  [[ "$target" == DeskGlide && "$identity" == "Developer ID Application: "* ]] || {
+    echo "For distribution select DeskGlide and a Developer ID Application identity." >&2
+    exit 2
+  }
+  out="$PWD/dist/macos/$name.app"
+  [[ ! -e "$out" ]] || { echo "Move the previous distribution app before rebuilding." >&2; exit 2; }
+  slices=()
+  for arch in arm64 x86_64; do
+    # Swift Build places both architectures at the same path unless isolated.
+    args=(-c release -j 4 --product "$target" --triple "$arch-apple-macosx14.0"
+          --scratch-path "$PWD/.build/distribution-$arch" -debug-info-format none)
+    swift build "${args[@]}" -Xswiftc -file-prefix-map -Xswiftc "$PWD=." -Xcc "-ffile-prefix-map=$PWD=."
+    slices+=("$(swift build "${args[@]}" --show-bin-path)/$target")
+  done
+else
+  swift build -c release -j 4 --product "$target"
+  out="$PWD/build/$name.app"
+fi
 mkdir -p "$out/Contents/MacOS" "$out/Contents/Resources"
 swift scripts/render-icons.swift
 iconutil -c icns -o "$out/Contents/Resources/DeskGlide.icns" build/DeskGlide.iconset
-cp ".build/release/$target" "$out/Contents/MacOS/$target"
+binary="$out/Contents/MacOS/$target"
+if [[ "$distribution" == 1 ]]; then
+  xcrun lipo -create "${slices[@]}" -output "$binary"
+  xcrun strip -S -x "$binary"
+  case "$(xcrun lipo -archs "$binary")" in
+    "arm64 x86_64"|"x86_64 arm64") ;;
+    *) echo "Expected both Apple silicon and Intel code." >&2; exit 1 ;;
+  esac
+else
+  cp ".build/release/$target" "$binary"
+fi
+cp LICENSE "$out/Contents/Resources/DeskGlide-LICENSE.txt"
 if [[ "$target" == DeskGlide ]]; then
   cp art/LiftGuide/glide-*.png "$out/Contents/Resources/"
   cp docs/DeskGlide-Mat.pdf "$out/Contents/Resources/DeskGlide-Mat.pdf"
@@ -35,7 +65,10 @@ $privacy
 </dict></plist>
 PLIST
 plutil -lint "$out/Contents/Info.plist"
-identity="${GLIDE_SIGN_IDENTITY:-}"
-codesign --force --sign "${identity:--}" --timestamp=none "$out"
+if [[ "$distribution" == 1 ]]; then
+  codesign --force --options runtime --timestamp --sign "$identity" "$out"
+else
+  codesign --force --sign "${identity:--}" --timestamp=none "$out"
+fi
 codesign --verify --strict "$out"
 echo "$out"

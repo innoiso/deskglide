@@ -1,6 +1,6 @@
 # Build and design notes
 
-DeskGlide is experimental. Build the Mac receiver and one phone app from source. The commands below start at the repository root. Keep signing keys, pairing codes, device reports and any recordings private. The repository includes the Gradle wrapper, design assets, tests and a [printable mat](DeskGlide-Mat.pdf).
+For the public downloads, see [installation and setup](Usage.md#install-the-public-preview). To build from source, compile the Mac receiver and one phone app. The commands below start at the repository root. Keep signing keys, pairing codes, device reports and any recordings private. The repository includes the Gradle wrapper, design assets, tests and a [printable mat](DeskGlide-Mat.pdf).
 
 ## Mac receiver
 
@@ -11,7 +11,7 @@ Use macOS 14 or later and Xcode with Swift 5.10 or later. Select Xcode as the de
 open build/DeskGlide.app
 ```
 
-The script builds for the current Mac architecture. It signs locally with an ad hoc identity by default. To use your installed Apple development identity, set `GLIDE_SIGN_IDENTITY` to its name or identity hash before building. The locally signed app has no Developer ID notarization. For a stable Accessibility permission, keep one copy in a stable location with consistent signing. On a rebuild, remove the old entry in Accessibility and add the new app if macOS no longer recognizes it.
+The script builds for the current Mac architecture. It signs locally with an ad hoc identity by default. To use your installed Apple development identity, set `GLIDE_SIGN_IDENTITY` to its name or identity hash before building. The default local build has no Developer ID notarization. For a universal signed build, see [Mac distribution](#mac-distribution). For a stable Accessibility permission, keep one copy in a stable location with consistent signing. On a rebuild, remove the old entry in Accessibility and add the new app if macOS no longer recognizes it.
 
 The receiver requires no Mac camera access. Pairing may ask for Local Network or incoming connections. The optional real cursor path asks for Accessibility only when you click **Enable Mac control**. If another application reserves Control + Option + G, live control stays disabled. Closing the receiver stops the session.
 
@@ -40,6 +40,48 @@ open DeskGlide.xcodeproj
 
 Select the **DeskGlide** scheme and the **DeskGlidePhone** target. Choose your development team under **Signing & Capabilities**, set a unique bundle identifier your team can sign and choose your iPhone. Keep permanent project changes in `ios/project.yml`. Build and run, then allow Camera, Local Network and motion access as prompted. The Simulator can exercise UI logic, denial and teardown. It cannot validate this capture pipeline with a physical lens.
 
+## Building release packages
+
+The [public preview](https://github.com/innoiso/deskglide/releases) includes a universal Mac ZIP and a signed Android release APK. The developer builds above use different signing identities. Signing keys, Apple credentials and local test data stay outside the repository.
+
+### Mac distribution
+
+Use a Mac with Xcode and a Developer ID Application identity. The distribution build compiles both architectures separately, embeds the license and applies a timestamped hardened runtime signature. Start with an empty `dist/macos` folder.
+
+```sh
+GLIDE_DISTRIBUTION=1 GLIDE_SIGN_IDENTITY="$DEVELOPER_ID_APPLICATION" ./scripts/build-mac.sh
+app=dist/macos/DeskGlide.app
+codesign --verify --all-architectures --strict --deep "$app"
+ditto -c -k --sequesterRsrc --keepParent "$app" dist/submit.zip
+```
+
+Submit `dist/submit.zip` to [Apple’s notary service](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow) with your team credentials. After Apple accepts the submission, attach the ticket to the app and create the download ZIP.
+
+```sh
+xcrun stapler staple "$app"
+xcrun stapler validate "$app"
+ditto -c -k --sequesterRsrc --keepParent "$app" dist/DeskGlide-macOS.zip
+```
+
+Extract the final archive into a new folder. Run `spctl --assess --type execute --verbose=4` and `syspolicy_check distribution` on the extracted app. Check both architectures with `xcrun lipo -archs DeskGlide.app/Contents/MacOS/DeskGlide` and open the app in preview.
+
+### Android distribution
+
+Use a dedicated release keystore outside the checkout. Keep a secure backup for updates. With Android SDK Build Tools on your path, set `ANDROID_RELEASE_KEYSTORE` to the keystore path and `ANDROID_RELEASE_ALIAS` to its alias. Let `apksigner` prompt for the password.
+
+```sh
+mkdir -p dist
+(cd android && ./gradlew --max-workers=3 :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease)
+unsigned=android/app/build/outputs/apk/release/app-release-unsigned.apk
+zipalign -c -P 16 4 "$unsigned"
+apksigner sign --ks "$ANDROID_RELEASE_KEYSTORE" --ks-key-alias "$ANDROID_RELEASE_ALIAS" \
+  --v4-signing-enabled false --out dist/DeskGlide-Android.apk "$unsigned"
+apksigner verify --verbose --print-certs dist/DeskGlide-Android.apk
+zipalign -c -P 16 4 dist/DeskGlide-Android.apk
+```
+
+Confirm the package, signing certificate, version and permissions. Check the license files under `assets/licenses` and test the signed APK on a clean device or emulator. The pilot and debug APKs use a local development key. Only upload the signed release APK, the final Mac ZIP and their checksums.
+
 ## How it works
 
 - `Sources/GlideFlow` contains the shared C estimator. Camera2 and AVFoundation sample a centered, box-filtered 160 × 160 luma crop. Local contrast normalization reduces a stationary flashlight hotspot. A coarse-to-fine translation search with normalized correlation, subpixel refinement and regional agreement rejects unclear matches and major rotation. Dark, blown-out, flat and ambiguous frames produce no movement.
@@ -47,7 +89,7 @@ Select the **DeskGlide** scheme and the **DeskGlidePhone** target. Choose your d
 - `Sources/GlideCore` and Android's `Optics`, `MotionGate` and `Mapping` estimate the noise floor while stationary. Small coherent steps can accumulate against a temporary reference. A gap, lift or manual clutch clears the old reference. Gravity, vertical acceleration and rotation can veto motion. No acceleration is integrated into position. A two-axis calibration maps physical sweeps to screen directions.
 - `Sources/GlideCamera` handles AVFoundation. Android's `CameraRig` owns a dedicated camera thread and releases each image. A timed test can explicitly enable `TestClip`. Normal use and QR scanning have no video encoder. Saved reports and clips are app-private, excluded from backup and named per test. ZIP export writes to Android Downloads only after user selection.
 - `Sources/GlideLink` uses Network.framework. Android uses ZXing on the phone and the Bouncy Castle TLS client. A Mac-generated QR contains a random service label and a fresh 32-byte pre-shared key. DG2 adds up to three local IPv4 hints and a port. DG1 uses Bonjour. The phones validate the code and scope numeric hints to local interfaces. Only the label is advertised using `_deskglide._tcp`. No login, cloud relay or permanent pairing key is needed.
-- Both sides require TLS 1.2 with `TLS_PSK_WITH_AES_128_GCM_SHA256`. The Mac closes its offer after one connection or three minutes. The QR is a bearer credential, so keep it off screen shares. There is no persistence or unattended reconnection. Every reconnect needs a new code and a fresh local decision to enable system input. The Android pilot hides the ADB pairing menu.
+- Both sides require TLS 1.2 with `TLS_PSK_WITH_AES_128_GCM_SHA256`. The Mac closes its offer after one connection or three minutes. The QR is a bearer credential, so keep it off screen shares. There is no persistence or unattended reconnection. Every reconnect needs a new code and a fresh local decision to enable system input. The Android pilot and public release hide the ADB pairing menu.
 - `Sources/GlideHost` accepts bounded, ordered messages with a short-lived Mac-issued ticket. Changes in authorization invalidate outstanding tickets. The Mac sends a ticket every 100 ms and rejects input older than 400 ms. Gestures require a usable touch or optical sample within 250 ms. A 550 ms sample outage after startup ends the link. A camera handoff may send paused samples for up to four seconds. Only real frames continue an established optical stream. Quality loss, lift, disconnect, authorization loss and explicit stop release any held button. A 20-second hold limit disarms the receiver. `QuartzPointer` is the only real output sink.
 
 ### Related platform references
